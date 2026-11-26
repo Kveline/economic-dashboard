@@ -49,6 +49,33 @@ export async function fetchExchangeRates(): Promise<Record<string, Point[]>> {
   return parseRbaCsv(await fetchText("https://www.rba.gov.au/statistics/tables/csv/f11.1-data.csv"));
 }
 
+/** RBA table I2, index of commodity prices (monthly, 2022/23 = 100). */
+export async function fetchCommodityPrices(): Promise<{ usd: Point[]; aud: Point[] }> {
+  const t = parseRbaCsv(await fetchText("https://www.rba.gov.au/statistics/tables/csv/i2-data.csv"));
+  return { usd: t.GRCPAIUSD ?? [], aud: t.GRCPAIAD ?? [] };
+}
+
+/** RBA table F5, indicator lending rates: banks' owner-occupier home-loan rates. */
+export async function fetchLendingRates(): Promise<{ standard: Point[]; discounted: Point[]; fixed3: Point[] }> {
+  const t = parseRbaCsv(await fetchText("https://www.rba.gov.au/statistics/tables/csv/f5-data.csv"));
+  return {
+    standard: t.FILRHLBVS ?? [], // Housing loans; Banks; Variable; Standard; Owner-occupier
+    discounted: t.FILRHLBVD ?? [], // Housing loans; Banks; Variable; Discounted; Owner-occupier
+    fixed3: t.FILRHL3YF ?? [], // Housing loans; Banks; 3-year fixed; Owner-occupier
+  };
+}
+
+/** RBA table F4, retail deposit rates: what banks pay savers. */
+export async function fetchDepositRates(): Promise<{ bonus: Point[]; online: Point[]; td1y: Point[]; transaction: Point[] }> {
+  const t = parseRbaCsv(await fetchText("https://www.rba.gov.au/statistics/tables/csv/f4-data.csv"));
+  return {
+    bonus: t.FRDIRSAB10K ?? [], // Savings accounts; Banks' bonus savings accounts; $10000
+    online: t.FRDIRSAO10K ?? [], // Savings accounts; Online savings accounts; $10000
+    td1y: t.FRDIRBTD10K1Y ?? [], // Banks' term deposits ($10000); 1 year
+    transaction: t.FRDIRTAB5K ?? [], // Transaction accounts; Banks; $5000
+  };
+}
+
 export async function fetchCashRateTable(): Promise<Point[]> {
   const table = parseRbaCsv(await fetchText("https://www.rba.gov.au/statistics/tables/csv/f1.1-data.csv"));
   return table.FIRMMCRT ?? [];

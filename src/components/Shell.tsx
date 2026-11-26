@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ThemeToggle } from "./ThemeToggle";
 
 /**
  * The page frame shared by every page: no outer panel, the cards sit
@@ -28,7 +27,6 @@ export function Shell({
             <div className="animate-rise min-w-0">{topLeft}</div>
             <div className="flex items-center gap-2">
               {topRight}
-              <ThemeToggle />
             </div>
           </div>
           <div className={`animate-rise ${compact ? "mt-8 lg:mt-10" : "mt-12 lg:mt-16"}`} style={{ animationDelay: "120ms" }}>

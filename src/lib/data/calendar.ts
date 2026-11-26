@@ -1,33 +1,53 @@
 import { cacheLife } from "next/cache";
 import { fetchText } from "./fetch";
 
-/**
- * RBA Monetary Policy Board meetings. Decisions are announced at 2:30pm on the
- * second day of each meeting; these are those announcement dates.
- * Source: rba.gov.au/schedules-events/board-meeting-schedules.html
- * Update once a year when the RBA publishes the next year's schedule.
- */
-export const RBA_DECISION_DATES = [
-  "2026-02-03",
-  "2026-03-31",
-  "2026-05-05",
-  "2026-06-16",
-  "2026-08-11",
-  "2026-09-29",
-  "2026-11-03",
-  "2026-12-08",
-  "2027-02-09",
-  "2027-03-23",
-  "2027-05-04",
-  "2027-06-22",
-  "2027-08-10",
-  "2027-09-28",
-  "2027-11-02",
-  "2027-12-14",
-];
+const MONTH_NUM: Record<string, string> = {
+  january: "01",
+  february: "02",
+  march: "03",
+  april: "04",
+  may: "05",
+  june: "06",
+  july: "07",
+  august: "08",
+  september: "09",
+  october: "10",
+  november: "11",
+  december: "12",
+};
 
-export function upcomingDecisions(today: string, count = 3): string[] {
-  return RBA_DECISION_DATES.filter((d) => d >= today).slice(0, count);
+/**
+ * RBA Monetary Policy Board meeting dates, read live from the RBA's published
+ * schedule (rba.gov.au/schedules-events/board-meeting-schedules.html). Each
+ * meeting runs two days ("16-17 March"); the decision is announced on the
+ * second day, which is the date returned. Payments System Board meetings are
+ * single days in the same table and are skipped.
+ */
+export async function fetchRbaSchedule(): Promise<string[]> {
+  const html = await fetchText("https://www.rba.gov.au/schedules-events/board-meeting-schedules.html");
+  const text = html
+    .replace(/<script[\s\S]*?<\/script>/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&ndash;|–|—/g, "-")
+    .replace(/\s+/g, " ");
+  const dates: string[] = [];
+  // Each year's table starts with "Board meeting schedules YYYY".
+  const parts = text.split(/Board meeting schedules (\d{4})/);
+  for (let i = 1; i < parts.length; i += 2) {
+    const year = parts[i];
+    const ranges = parts[i + 1].matchAll(
+      /(\d{1,2})\s*-\s*(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\b/g,
+    );
+    for (const m of ranges) dates.push(`${year}-${MONTH_NUM[m[3].toLowerCase()]}-${m[2].padStart(2, "0")}`);
+  }
+  if (dates.length === 0) throw new Error("RBA schedule: no meeting dates found");
+  return [...new Set(dates)].sort();
+}
+
+/** The next `count` decision dates on or after `today`. */
+export function upcomingDecisions(dates: string[], today: string, count = 3): string[] {
+  return dates.filter((d) => d >= today).slice(0, count);
 }
 
 export type ReleaseKey = "labour-force" | "cpi" | "national-accounts";
