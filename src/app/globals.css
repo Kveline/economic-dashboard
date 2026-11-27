@@ -118,3 +118,14 @@
   .fun .reveal :is(h1, h2) { clip-path: none !important; translate: none !important; }
   .fun .reveal :is(.fun-grow, .fun-growx, .fun-pop-in) { scale: none !important; opacity: 1 !important; }
 }
+
+/* Smooth scrolling for in-page links (navbar, "back to top"); off for people who prefer less motion. */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem; /* keep section headings clear of the sticky navbar */
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
